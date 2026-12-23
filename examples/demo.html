@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living interfaces: books become drawers</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14110f; color: #e9dfcd;
+    font: 16px/1.5 Georgia, "Noto Serif SC", serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; justify-content: center;
+    align-items: center; flex-wrap: wrap; padding: 56px 16px max(20px, env(safe-area-inset-bottom));
+    background: linear-gradient(#14110f00, #14110fe6 55%); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 10px 18px; min-height: 44px;
+    border-bottom: 1px solid #e9dfcd33; cursor: pointer; touch-action: manipulation; }
+  button[aria-pressed="true"] { border-bottom: 2px solid #c8693a; }
+  button:focus-visible { outline: 2px solid #e2b04a; outline-offset: 2px; }
+  label { display: flex; gap: 8px; align-items: center; padding: 10px; min-height: 44px; color: #cfc4b0; }
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="A stack of books on a plinth that turns into a chest of drawers"></canvas>
+<nav>
+  <button id="books" aria-pressed="true">Books</button>
+  <button id="drawers" aria-pressed="false">Drawers</button>
+  <label><input type="checkbox" id="plain"> Plain cross-fade, to compare</label>
+</nav>
+<script src="../scripts/motion.js"></script>
+<script>
+const { arrival, Give, Gaze, parallax, watchTilt, breath, relay, clamp } = LivingMotion;
+const canvas = document.getElementById('stage'), ctx = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const plain = document.getElementById('plain');
+
+// ---- The things. Every part of one is a part of the other. -----------------
+const W = 1000, H = 640, GROUND = 500, MIDDLE = 560;
+const BOOKS = [
+  { w: 318, h: 50, x: 4, c: [38, 58, 74] }, { w: 288, h: 40, x: -10, c: [126, 50, 38] },
+  { w: 300, h: 56, x: 8, c: [58, 72, 52] }, { w: 262, h: 38, x: -4, c: [150, 108, 48] },
+  { w: 276, h: 46, x: 12, c: [84, 44, 56] },
+];
+const DRAWERS = BOOKS.map((_, i) => ({ w: 300, h: 54, x: 0, c: [104 + i * 3, 66 + i * 2, 38 + i] }));
+const LID = [{ w: 226, h: 16, x: 0, c: [196, 180, 146] }, { w: 340, h: 14, x: 0, c: [92, 58, 34] }];
+const POST = [{ h: 74, w: 12, x: 186, c: [70, 66, 62] }, { h: 270, w: 16, x: 158, c: [84, 52, 30] }];
+// From the ground up; the lid comes last and lands alone.
+const WHEN = relay(BOOKS.length + 1, { length: 0.5 });
+
+const mix = (a, b, t) => a + (b - a) * t;
+const blend = (a, b, t) => ({ w: mix(a.w, b.w, t), h: mix(a.h, b.h, t), x: mix(a.x, b.x, t),
+  c: a.c.map((v, k) => mix(v, b.c[k], t)) });
+const ease = t => t * t * (3 - 2 * t);
+const rgb = (c, light = 1, a = 1) => `rgba(${c.map(v => clamp(Math.round(v * light), 0, 255)).join()},${a})`;
+const part = (i, p) => ease(clamp((p - WHEN[i][0]) / (WHEN[i][1] - WHEN[i][0]), 0, 1));
+
+// ---- What moves. -----------------------------------------------------------
+const give = new Give(), gaze = new Gaze();
+let goal = 0, way = null, since = 0, clock = 0, fade = null, last = 0, landed = 0;
+let grain = null;
+
+function go(to) {
+  if (to === goal) { give.rest(); return; }
+  goal = to;
+  for (const [id, at] of [['books', 0], ['drawers', 1]]) {
+    document.getElementById(id).setAttribute('aria-pressed', String(at === to));
+  }
+  if (plain.checked) { fade = { t: 0 }; way = null; give.rest(); return; }
+  if (still.matches) { way = null; give.rest(); return; }
+  // The way starts where the last one is, with the speed it has.
+  way = arrival({ from: here, to, velocity: pace });
+  since = 0;
+  give.rise();
+}
+let here = 0, pace = 0, rested = 1, moved = false, shown = '';
+
+for (const [id, to] of [['books', 0], ['drawers', 1]]) {
+  const button = document.getElementById(id);
+  button.addEventListener('pointerdown', () => { if (!still.matches && !plain.checked) give.press(); });
+  button.addEventListener('click', () => go(to));
+}
+addEventListener('pointerup', () => { if (!way) give.rest(); });
+addEventListener('pointercancel', () => give.rest());
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !still.matches) gaze.follow(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
+});
+document.documentElement.addEventListener('pointerleave', () => gaze.rest());
+watchTilt((upright, across) => { if (!still.matches) gaze.turn(upright, across); });
+
+// ---- The picture. ----------------------------------------------------------
+function noise() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), im = g.createImageData(256, 256);
+  let seed = 7;
+  for (let i = 0; i < im.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = seed % 256; im.data[i + 3] = 13;
+  }
+  g.putImageData(im, 0, 0);
+  return ctx.createPattern(c, 'repeat');
+}
+
+// A soft shadow, blurred once and kept: a blur in every frame costs more than
+// all the rest of the picture.
+const SOFT = 24, softness = document.createElement('canvas');
+softness.width = softness.height = 128;
+{
+  const g = softness.getContext('2d');
+  // Only the shadow of a box that stands outside: not every browser has filters.
+  g.shadowColor = '#000'; g.shadowBlur = SOFT * 2 / 3; g.shadowOffsetX = 256;
+  g.fillRect(SOFT - 256, SOFT, 128 - 2 * SOFT, 128 - 2 * SOFT);
+}
+/// Draws it round the given box, with an edge so many units wide to each side.
+/// The edge must not be wider than half the box.
+function shade(x, y, w, h, edge, alpha) {
+  ctx.globalAlpha = alpha;
+  const s = [0, SOFT * 2, 128 - SOFT * 2, 128], dx = [x - edge, x + edge, x + w - edge, x + w + edge],
+    dy = [y - edge, y + edge, y + h - edge, y + h + edge];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    ctx.drawImage(softness, s[i], s[j], s[i + 1] - s[i], s[j + 1] - s[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function box(x, y, w, h, c, light) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, rgb(c, 1.24 * light)); g.addColorStop(0.35, rgb(c, light)); g.addColorStop(1, rgb(c, 0.5 * light));
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  // Worn where hands go: the upper edge, more on the side of the lamp.
+  const e = ctx.createLinearGradient(x, 0, x + w, 0);
+  e.addColorStop(0, `rgba(255,232,190,${0.34 * light})`); e.addColorStop(0.5, `rgba(255,232,190,${0.12 * light})`); e.addColorStop(1, 'rgba(255,232,190,0)');
+  ctx.fillStyle = e; ctx.fillRect(x, y, w, 1.6);
+  ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(x, y + h - 2.4, w, 2.4);
+}
+
+const topOf = p => GROUND - BOOKS.reduce((sum, b, i) => sum + mix(b.h, DRAWERS[i].h, part(i, p)), 16);
+
+function thing(p, light, squash) {
+  const cover = part(BOOKS.length, p), high = 330;
+  // It is pressed together from the ground, and gets a little wider for it.
+  const down = y => GROUND - (GROUND - y) * (1 - squash * give.body((GROUND - y) / high));
+  const wide = 1 + squash * 0.5 * give.body();
+  const post = blend(POST[0], POST[1], ease(clamp(p * 1.25, 0, 1)));
+  for (const side of [-1, 1]) {
+    const y = down(GROUND - post.h);
+    box(MIDDLE + side * post.x * wide - post.w / 2, y, post.w, GROUND - y, post.c, light * (side < 0 ? 1 : 0.72));
+  }
+  let y = GROUND;
+  BOOKS.forEach((book, i) => {
+    // Each part stands on the one below, so nothing ever hangs in the air.
+    const t = part(i, p), b = blend(book, DRAWERS[i], t), top = y - b.h;
+    const y0 = down(top), y1 = down(y), w = b.w * wide, x = MIDDLE + b.x - w / 2;
+    box(x, y0, w, y1 - y0, b.c, light);
+    // The gold on the spine becomes the plate, and the knob grows out of it.
+    const pw = mix(b.w * 0.34, 46, t), ph = mix(4, 15, t), cy = (y0 + y1) / 2;
+    ctx.fillStyle = rgb([206, 160, 84], light); ctx.fillRect(MIDDLE + b.x - pw / 2, cy - ph / 2, pw, ph);
+    if (t > 0.35) {
+      const r = 6.5 * ease((t - 0.35) / 0.65), k = MIDDLE + b.x;
+      const g = ctx.createRadialGradient(k - r * 0.4, cy - r * 0.5, 0, k, cy, r + 0.01);
+      g.addColorStop(0, rgb([255, 226, 160], light)); g.addColorStop(0.4, rgb([176, 124, 56], light)); g.addColorStop(1, rgb([64, 40, 20], light));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(k, cy, r, 0, 7); ctx.fill();
+    }
+    y = top;
+  });
+  const lid = blend(LID[0], LID[1], cover), y1 = down(y), y0 = down(y - lid.h);
+  box(MIDDLE - lid.w * wide / 2, y0, lid.w * wide, y1 - y0, lid.c, light);
+}
+
+function draw() {
+  const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); grain = noise();
+  }
+  // Drawn a little too large, so that the sway never shows an edge.
+  // On a phone the thing fills the width, and the wall goes on above it.
+  const narrow = w < h, scale = narrow ? Math.min(w / 480, h / H * 1.03) : Math.max(w / W, h / H) * 1.03;
+  const sway = 0.0115 * W * scale;
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale,
+    dpr * ((narrow ? w / 2 - MIDDLE * scale : (w - W * scale) / 2) + gaze.x * sway * (narrow ? 0 : 1)),
+    dpr * ((narrow ? h * 0.68 - GROUND * scale : (h - H * scale) / 2) + gaze.y * sway * 0.6));
+
+  const EYE = 7.5, METRE = 150, eye = [gaze.x * 0.42, gaze.y * 0.2];
+  const off = before => [-eye[0] * METRE * parallax(before, EYE), -eye[1] * METRE * parallax(before, EYE)];
+  const light = still.matches ? 1 : 1 - 0.1 * breath(clock);
+  const glow = give.sinceLanding < 1 ? 0.07 * Math.exp(-give.sinceLanding * 5) : 0;
+
+  // The wall keeps still. The lamp hangs in the room, not in the phone: its
+  // pool goes to the other side when the eye moves.
+  ctx.fillStyle = '#1b1714'; ctx.fillRect(-200, -900, W + 400, H + 1800);
+  const lx = 520 - gaze.x * 46, ly = 250 - gaze.y * 24;
+  const pool = ctx.createRadialGradient(lx, ly, 20, lx, ly, 430);
+  const k = light + glow;
+  pool.addColorStop(0, rgb([176, 120, 66], k)); pool.addColorStop(0.42, rgb([112, 74, 44], k * k));
+  pool.addColorStop(0.78, rgb([46, 34, 27], k * k)); pool.addColorStop(1, 'rgba(27,23,20,0)');
+  ctx.fillStyle = pool; ctx.fillRect(-200, -900, W + 400, H + 1800);
+
+  // A window, and four depths behind it.
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(90, 400); ctx.lineTo(90, 190); ctx.arc(180, 190, 90, Math.PI, 0); ctx.lineTo(270, 400); ctx.closePath(); ctx.clip();
+  const sky = ctx.createLinearGradient(0, 100, 0, 400); sky.addColorStop(0, '#17243a'); sky.addColorStop(1, '#3b4a5e');
+  ctx.fillStyle = sky; ctx.fillRect(60, 80, 240, 340);
+  for (const [far, y, c, step] of [[120, 300, '#2c394c', 61], [40, 322, '#222d3e', 47], [19, 340, '#18202e', 71], [4, 372, '#0e131c', 93]]) {
+    const [dx, dy] = off(-far);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-60, 460);
+    for (let i = 0; i < 9; i++) {
+      const x = -30 + i * step * 0.72 + dx, up = y + dy - ((i * 37) % 5) * 7;
+      ctx.lineTo(x, up); ctx.lineTo(x + step * 0.3, up - 13); ctx.lineTo(x + step * 0.6, up);
+    }
+    ctx.lineTo(700, 460); ctx.fill();
+  }
+  const cold = ctx.createLinearGradient(90, 100, 270, 400);
+  cold.addColorStop(0, 'rgba(190,214,240,.13)'); cold.addColorStop(0.5, 'rgba(190,214,240,.02)'); cold.addColorStop(1, 'rgba(190,214,240,.08)');
+  ctx.fillStyle = cold; ctx.fillRect(60, 80, 240, 340);
+  ctx.restore();
+  ctx.strokeStyle = '#3a2c22'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(90, 400); ctx.lineTo(90, 190); ctx.arc(180, 190, 90, Math.PI, 0); ctx.lineTo(270, 400); ctx.closePath(); ctx.stroke();
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(180, 100); ctx.lineTo(180, 400); ctx.moveTo(90, 230); ctx.lineTo(270, 230); ctx.moveTo(90, 315); ctx.lineTo(270, 315); ctx.stroke();
+
+  // Thing and plinth go as one, or what stands on the edge would bend.
+  const [ox, oy] = off(1), blow = give.body(), down = Math.max(0, blow);
+  ctx.save(); ctx.translate(ox, oy);
+  // The shadow leans away from the lamp, and is as high as the thing.
+  const high = topOf(here) + 14;
+  shade(MIDDLE - 128 + gaze.x * 26, high + gaze.y * 10, 312, GROUND - high, 30, 0.55 * light);
+  box(MIDDLE - 226, GROUND, 452, 26, [128, 116, 100], light);
+  box(MIDDLE - 208, GROUND + 26, 416, 700, [98, 88, 76], light);
+  const near = 9 - 4 * down; // tighter while it is pressed onto the stone
+  shade(MIDDLE - 166, GROUND - near, 332, near * 2, near, 0.55 + 0.25 * down);
+
+  if (fade) {
+    const t = clamp(fade.t / 0.3, 0, 1);
+    thing(1 - goal, light, 0); ctx.globalAlpha = t;
+    thing(goal, light, 0); ctx.globalAlpha = 1;
+  } else {
+    thing(here, light + glow, 0.022);
+  }
+  const dust = give.sinceLanding;
+  if (dust < 0.7) {
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1, out = (20 + (i * 53) % 34) * (1 - Math.exp(-dust * 6));
+      ctx.fillStyle = `rgba(255,224,176,${0.3 * Math.pow(1 - dust / 0.7, 2)})`;
+      ctx.beginPath(); ctx.arc(MIDDLE + side * (172 + out), GROUND - (4 + (i * 17) % 15) * Math.sqrt(dust), 1.3, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = grain; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function frame(now) {
+  const dt = last ? (now - last) / 1000 : 0; last = now;
+  clock += dt;
+  if (way) {
+    since += dt;
+    here = way.at(since); pace = way.velocity(since);
+    if (since >= way.hits) { here = goal; pace = 0; landed++; way = null; give.land(); }
+  } else if (!fade) here = goal;
+  if (fade && (fade.t += dt) >= 0.3) { fade = null; here = goal; }
+  const moves = [give.tick(dt), gaze.tick(dt), way, fade].some(Boolean);
+  // Light this slow needs no more than 15 pictures a second, and with reduced
+  // motion a picture is drawn only when there is something new to see.
+  rested += dt;
+  const size = innerWidth + 'x' + innerHeight, news = size + goal;
+  if (moves || moved || news !== shown || !still.matches && rested > 0.064) { draw(); rested = 0; }
+  moved = moves; shown = news;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// For measuring: how far the change is, and how far each part.
+window.demo = { get place() { return here; }, part: i => part(i, here), get blow() { return give.body(); },
+  get landed() { return landed; }, get eye() { return [gaze.x, gaze.y]; }, go };
+</script>
+</body>
+</html>
