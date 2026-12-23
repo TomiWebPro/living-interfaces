@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-light="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The reading room: a specimen of the 1999 style</title>
+<link rel="stylesheet" href="1999.css">
+<style>
+  #room { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .page { position: fixed; inset: 0; pointer-events: none; perspective: 1600px; }
+  .page > * { pointer-events: auto; }
+  .page[hidden] { display: none; }
+
+  nav { position: fixed; z-index: 2; left: 40px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; }
+  nav button { min-height: 44px; min-width: 116px; padding: 10px 0 10px 26px; color: var(--text-faint); transition: color var(--hover); }
+  nav [aria-current] { color: var(--text); }
+  #mark { position: absolute; left: 1px; top: 17px; width: 10px; height: 10px; background: var(--accent-text); transform: rotate(45deg); pointer-events: none; }
+  #light { position: fixed; z-index: 2; right: 40px; top: 28px; min-height: 44px; }
+
+  /* On the wall by day everything is ink. The softer browns are for paper. */
+  [data-light="day"] :is(#light, .date .caps, .note) { color: var(--text); }
+  [data-light="day"] nav button:not([aria-current]) { color: #3a332c; }
+
+  #house .head { position: absolute; left: 40px; top: 44px; }
+  .date { display: flex; align-items: end; gap: 16px; margin-bottom: 20px; }
+  .date b { font: 400 clamp(56px, 6vw, 96px)/.86 var(--display); }
+  #house .links { display: grid; justify-items: start; margin-top: 10px; }
+  #house .ticket { position: absolute; right: 48px; bottom: 56px; }
+  .note { position: absolute; left: 40px; bottom: 52px; max-width: 330px; margin: 0; color: var(--text-muted); font-size: 15px; }
+
+  #catalogue .sheet { position: absolute; left: 46vw; right: 0; top: 0; bottom: 0; overflow: auto; padding: 84px 64px 48px 24px; }
+  #catalogue .title { font-size: clamp(38px, 4.2vw, 68px); }
+  #catalogue p { max-width: 58ch; color: var(--text-muted); margin: 8px 0 26px; }
+
+  /* The old page is gone before the new one comes, and the new one turns in on
+     a hinge at its edge. Nothing slides sideways. */
+  .leaves { animation: leave 140ms ease-out forwards; }
+  .comes > * { animation: come 460ms var(--arrive) backwards; animation-delay: var(--wait, 380ms); transform-origin: 0 50%; }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes come { from { opacity: 0; transform: rotateY(9deg); } }
+
+  @media (max-width: 819px) {
+    nav { left: 0; right: 0; top: auto; bottom: 0; transform: none; grid-auto-flow: column; justify-content: start; gap: 28px; padding: 8px 20px max(10px, env(safe-area-inset-bottom)); background: var(--ground); }
+    nav button { min-width: 0; padding-left: 22px; }
+    /* In the bar, because over the window it could not be read. */
+    #light { right: 20px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
+    #house .head { left: 20px; top: 20px; max-width: none; right: 20px; }
+    #house .links, #house .note { display: none; }
+    #house .ticket { left: 20px; right: 20px; bottom: 84px; width: auto; }
+    #catalogue .sheet { left: 0; top: 42vh; padding: 18px 20px 90px; background: var(--ground); }
+  }
+</style>
+</head>
+<body>
+<canvas id="room" role="img" aria-label="A room with a plinth under a lamp, and an arched window onto a clock tower that tells the time"></canvas>
+
+<nav aria-label="Main">
+  <span id="mark"></span>
+  <button data-to="0" aria-current="page">House</button>
+  <button data-to="1">Catalogue</button>
+</nav>
+<button id="light" class="caps" type="button">Day</button>
+
+<main>
+  <section class="page" id="house">
+    <div class="head">
+      <div class="date"><b id="day">1</b><span class="caps" id="month"></span></div>
+      <h1 class="title"><i>the</i> reading room</h1>
+      <div class="links"><a class="star" href="#catalogue" data-to="1"><span>What the drawers hold</span></a></div>
+    </div>
+    <p class="note">The clock on the tower is right, and outside the rain is on its way up.</p>
+    <button class="ticket" data-to="1" type="button">
+      <span class="body"><b>Go on reading</b><small>Tide tables, page 112</small></span>
+      <span class="stub" aria-hidden="true">&#8811;</span>
+    </button>
+  </section>
+
+  <section class="page" id="catalogue" hidden>
+    <div class="sheet">
+      <span class="caps">Five drawers</span>
+      <h1 class="title"><i>the</i> catalogue</h1>
+      <p>Each book of the house has become a drawer. Go back, and they close and stack up again.</p>
+      <hr class="rule">
+      <ol class="ledger">
+        <li><button type="button" aria-current="true"><span>01</span><strong>Tides and moons</strong><em>42 <small>cards</small></em></button></li>
+        <li><button type="button"><span>02</span><strong>Mosses of the north wall</strong><em>17 <small>cards</small></em></button></li>
+        <li><button type="button"><span>03</span><strong>Letters without a sender</strong><em>63 <small>cards</small></em></button></li>
+        <li><button type="button"><span>04</span><strong>Clocks that were right once</strong><em>8 <small>cards</small></em></button></li>
+        <li><button type="button"><span>05</span><strong>Rooms that no longer exist</strong><em>29 <small>cards</small></em></button></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<script src="../../scripts/motion.js"></script>
+<script src="room.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 name: living-interfaces
-description: Build and polish front ends that feel alive and physical. Real part-by-part transformations instead of cross-fades, spring motion that answers the finger and lands with weight, even frame pacing, depth that follows phone tilt or mouse, light that breathes and turns, and materials that do not look like plastic. Includes strict review briefs and a probe that measures motion in numbers. Use this whenever someone works on UI animation, transitions, micro-interactions, parallax, glow, lighting or texture, or says an interface feels stiff, cheap, flat, laggy, plastic, lifeless or "not smooth", even if they never say "animation". Also for "make it stunning", "commercial-grade motion", "more tactile", and in Chinese 丝滑, 动效, 过渡动画, 没有实感, 质感, 塑料感, 视差, 呼吸灯, 惊艳, 高级感. Works for web, Flutter, SwiftUI, Compose and games.
+description: Build and polish front ends that feel alive and physical. Real part-by-part transformations instead of cross-fades, spring motion that answers the finger and lands with weight, even frame pacing, depth that follows phone tilt or mouse, light that breathes and turns, and materials that do not look like plastic. Includes strict review briefs, a probe that measures motion in numbers, and a complete 1999 style (a lamp-lit vintage room, paper and print, night and day). Use this whenever someone works on UI animation, transitions, micro-interactions, parallax, glow, lighting or texture, or says an interface feels stiff, cheap, flat, laggy, plastic, lifeless or "not smooth", even if they never say "animation". Also for "make it stunning", "commercial-grade motion", "more tactile", "1999 style", "vintage", "retro paper", and in Chinese 1999风格, 复古, 丝滑, 动效, 过渡动画, 没有实感, 质感, 塑料感, 视差, 呼吸灯, 惊艳, 高级感. Works for web, Flutter, SwiftUI, Compose and games.
 ---
 
 # Living interfaces
@@ -22,6 +22,7 @@ the cause before you touch a curve.
 | "I don't feel it", "no substance", "weightless" | No answer on touch-down, a slow start, an end that eases out to nothing | [motion.md](references/motion.md), *Answer, travel, land* |
 | "Flat", "like a wallpaper" | One plane, light and shadow that ignore the viewer | [depth-and-light.md](references/depth-and-light.md) |
 | "Plastic", "looks generated" | One grain over everything, even wear, no true darks, metal without reflections | [materials.md](references/materials.md) |
+| "Make it 1999", "vintage", "like an old study" | They want a whole look, not one effect | [style-1999.md](references/style-1999.md) |
 | "It's slow" | Real cost, or a late first frame that only feels slow | [pacing.md](references/pacing.md), *Find out what it costs* |
 
 "Not silky" and "I don't feel it" look alike and are not. Curing the first with softer, longer easing makes the second
@@ -93,6 +94,7 @@ the show, and the spectacular object takes its time beside the work, not in fron
 | [`scripts/motion.js`](scripts/motion.js) | Springs with closed-form answers, an arrival that hits, press and landing, gaze from tilt or mouse, breathing light. Plain functions of time, no dependencies. Port the formulas for other platforms |
 | [`scripts/motion-probe.js`](scripts/motion-probe.js) | Paste into a page: freezes time, steps it by exact milliseconds, and turns a movement into numbers |
 | [`examples/demo.html`](examples/demo.html) | Books that become drawers, with every rule above in one file, and a plain cross-fade to compare with. Serve the folder or just open the file |
+| [`examples/1999/`](examples/1999/index.html) | The 1999 style as a working page: rendered room, filmed transformation, night and day. Take `1999.css` for the look, `room.js` for playing films without judder. Do not read `media/film_*.js`, they are a megabyte of base64 each |
 
 Quick check of any web transition:
 

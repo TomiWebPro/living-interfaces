@@ -1,0 +1,104 @@
+/* A lamp-lit room at the end of the century, by night and by day.
+   Colours and type roles follow the re1999-design skill by Wendystar (MIT);
+   see NOTICE.md. */
+
+@font-face { font-family: "Bodoni Moda"; src: url("fonts/BodoniModa-400.ttf"); font-display: swap; }
+@font-face { font-family: "Noto Serif Text"; src: url("fonts/NotoSerifText.ttf"); font-weight: 200 900; font-display: swap; }
+
+:root, [data-light="night"] {
+  color-scheme: dark;
+  --ground: #1a1815;        /* where the room is out of sight; never pure black */
+  --ground-clear: #1a181500;
+  --panel: #1e1b18;
+  --text: #e6e2dd;
+  --text-muted: #bdb3aa;
+  --text-faint: #9a948e;    /* 14 px and more */
+  --small-caps: #bba893;
+  --heading: #c9a07b;
+  --star: #f0eadf;
+  --title-top: #f2ece2;
+  --title-foot: #e2d3b8;
+  --accent: #ae5228;        /* the one filled block on a screen */
+  --on-accent: #fffbf4;
+  --accent-text: #e67a45;   /* the same accent for text and marks */
+  --line: #e9dccd29;
+  --line-strong: #e9dccd52;
+}
+[data-light="day"] {
+  color-scheme: light;
+  --ground: #e8e2d8;        /* plaster and paper; never pure white */
+  --ground-clear: #e8e2d800;
+  --panel: #f2ede3;
+  --text: #2b2723;
+  --text-muted: #463f39;
+  --text-faint: #4c453e;
+  --small-caps: #52463a;
+  --heading: #7a4b25;
+  --star: #9a4a24;
+  --title-top: #3a332c;
+  --title-foot: #1f1a16;
+  --accent: #ae5228;
+  --on-accent: #fffbf4;
+  --accent-text: #843817;
+  --line: #2b272333;
+  --line-strong: #2b272366;
+}
+:root {
+  /* Paper is the same thing by day and by night. */
+  --paper: #efe5d2;
+  --ink: #2b2723;
+  --ink-soft: #5b5148;
+  --display: "Bodoni Moda", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --read: "Noto Serif Text", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --press: 110ms;
+  --hover: 220ms;
+  --arrive: cubic-bezier(.16, 1, .3, 1); /* off at once, long in stopping */
+}
+
+* { box-sizing: border-box; border-radius: 0; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); color: var(--text); font: 400 16px/1.6 var(--read); }
+button, a { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: start; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; }
+
+/* A poster title: lit from above, and two thin slashes cut clean through it.
+   One such misprint on a screen, never on content. */
+.title { margin: 0; width: fit-content; white-space: nowrap; font: 400 clamp(42px, 5vw, 84px)/1.04 var(--display); letter-spacing: -.01em; padding: .06em 0 .14em;
+  background: linear-gradient(var(--title-top), var(--title-foot)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask: linear-gradient(112deg, #000 0 61%, #0000 61% 61.9%, #000 61.9% 63.2%, #0000 63.2% 64.1%, #000 64.1%);
+  mask: linear-gradient(112deg, #000 0 61%, #0000 61% 61.9%, #000 61.9% 63.2%, #0000 63.2% 64.1%, #000 64.1%); }
+.title i { font-size: .62em; font-style: italic; }
+
+.caps { font-size: 11px; line-height: 1.4; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--small-caps); }
+
+/* A hairline that breaks before its ends. No closed frames anywhere. */
+.rule { height: 1px; border: 0; margin: 0; background: linear-gradient(90deg, var(--line-strong) 0 48px, #0000 48px 62px, var(--line) 62px calc(100% - 78px), #0000 calc(100% - 78px) calc(100% - 64px), var(--line-strong) calc(100% - 64px)); }
+
+/* A line one can follow: star, words, two chevrons. */
+.star { display: inline-flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 10px 0; color: var(--text); }
+.star::before { content: ""; width: 11px; height: 11px; background: var(--star); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+.star span { background: linear-gradient(var(--accent-text), var(--accent-text)) 0 100% / 0 1px no-repeat, linear-gradient(var(--line-strong), var(--line-strong)) 0 100% / 100% 1px no-repeat; padding-bottom: 3px; transition: background-size var(--hover) var(--arrive); }
+.star:hover span, .star:focus-visible span { background-size: 100% 1px, 100% 1px; }
+.star::after { content: "\226B"; color: var(--accent-text); font-size: .8em; }
+
+/* What to do now is a paper ticket in the light, with a stub that starts to
+   tear away under the pointer. One on a screen. */
+.ticket { display: grid; grid-template-columns: 1fr auto; width: min(420px, 100%); color: var(--ink); filter: drop-shadow(0 10px 14px #0006); transition: transform var(--press) ease-out; }
+.ticket:active { transform: translateY(2px) scale(.992); }
+.ticket .body { display: block; padding: 16px 22px 18px; background: radial-gradient(circle at 0 50%, #0000 7px, var(--paper) 7.5px); }
+.ticket b { display: block; font: 400 27px/1.2 var(--display); }
+.ticket small { font-size: 14px; color: var(--ink-soft); }
+.ticket .stub { display: grid; place-content: center; width: 74px; background: var(--accent); color: var(--on-accent); font: 400 24px/1 var(--display);
+  border-inline-start: 2px dotted var(--paper); transform-origin: 0 100%; transition: transform var(--hover) var(--arrive); }
+.ticket:hover .stub, .ticket:focus-visible .stub { transform: translateX(3px) rotate(1.6deg); }
+
+/* A list is a ledger: number, name, and the figure at the end of the line. */
+.ledger { list-style: none; margin: 0; padding: 0; }
+.ledger button { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 14px; align-items: baseline; width: 100%; min-height: 60px; padding: 15px 0; border-bottom: 1px solid var(--line); transition: border-color var(--hover); }
+.ledger button > :first-child { font: 400 17px/1 var(--display); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.ledger strong { font-weight: 500; font-size: 18px; }
+.ledger em { font: 400 24px/1 var(--display); font-variant-numeric: tabular-nums; }
+.ledger em small { font: 400 14px var(--read); color: var(--text-muted); }
+.ledger button:hover { border-color: var(--accent-text); }
+.ledger [aria-current] > :first-child, .ledger [aria-current] em { color: var(--accent-text); }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

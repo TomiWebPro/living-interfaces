@@ -101,6 +101,9 @@ starts at (x, 0) jumps to an acceleration of 2/(3x²) at once **[M]**, which one
 
 ## Interruption
 
+- **Never hang the next state on an "animation ended" event.** An interrupted animation does not send one, and then the
+  object is at home while the page is still away. Use one timer that a new tap cancels, and try every order of quick taps
+  at several gaps.
 - New target during a change: start the new spring from the present position **with the present speed**. Going back then
   brakes first and turns round, as a thing would.
 - A third target in a sequence of quick taps: let a shorter spring finish or reverse the current pair, without landing,
